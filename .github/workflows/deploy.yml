@@ -33,10 +33,35 @@ jobs:
           name: site
           path: dist
 
-  deploy:
+  staging:
+    if: github.event_name == 'pull_request'
     needs: build
     runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'pull_request' && 'staging' || 'production' }}
+    environment:
+      name: staging
+      url: https://scraping83-lab.github.io/meridian-landing-staging-practice/
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: dist
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.STAGING_TOKEN }}
+          external_repository: scraping83-lab/meridian-landing-staging-practice
+          publish_dir: ./dist
+          publish_branch: gh-pages
+      - name: Summary
+        run: |
+          echo "Staging: https://scraping83-lab.github.io/meridian-landing-staging-practice/" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://scraping83-lab.github.io/meridian-landing-practice/
     steps:
       - uses: actions/checkout@v7
         with:
@@ -51,10 +76,7 @@ jobs:
           path: dist
       - uses: actions/deploy-pages@v5
         id: deployment
-        with:
-          preview: ${{ github.event_name == 'pull_request' }}
       - name: Tag the production release
-        if: github.event_name == 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
