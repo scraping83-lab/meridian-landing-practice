@@ -51,6 +51,8 @@ jobs:
           path: dist
       - uses: actions/deploy-pages@v5
         id: deployment
+        with:
+          preview: ${{ github.event_name == 'pull_request' }}
       - name: Tag the production release
         if: github.event_name == 'push'
         run: |
